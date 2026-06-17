@@ -1,0 +1,95 @@
+---
+title: "Diabetes Risk Analysis: Statistical Testing and Predictive Modeling"
+author: "Ali Rahbarimanesh"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE, fig.width = 8, fig.height = 5)
+source("../R/load_data.R")
+source("../R/preprocess.R")
+source("../R/hypothesis_tests.R")
+source("../R/modeling.R")
+source("../R/visualize.R")
+```
+
+## Introduction
+
+This report analyzes the [Diabetes Health Indicators dataset](https://www.kaggle.com/datasets/alexteboul/diabetes-health-indicators-dataset), derived from the CDC's Behavioral Risk Factor Surveillance System (BRFSS). The goal is twofold: to formally test whether commonly cited risk factors (BMI, high blood pressure, smoking, physical activity) are statistically associated with diabetes status, and to build an interpretable predictive model.
+
+## Data Preparation
+
+```{r load-data}
+raw_df <- load_raw_data("../data/raw/diabetes_data.csv")
+df <- recode_target(raw_df)
+df <- preprocess(df)
+```
+
+```{r distribution-plot}
+plot_diabetes_distribution(df, save = FALSE)
+```
+
+The three-class outcome is heavily imbalanced, with the large majority of respondents reporting no diabetes — a pattern consistent with population-level prevalence and something the multinomial model below has to contend with.
+
+## Hypothesis Testing
+
+### Is BMI associated with diabetes status?
+
+```{r bmi-test}
+bmi_test <- test_continuous_by_diabetes_status(df, "BMI")
+plot_bmi_by_status(df, save = FALSE)
+```
+
+The ANOVA result and the accompanying boxplot both point the same way: BMI rises with diabetes severity across groups, consistent with established clinical understanding of obesity as a major risk factor.
+
+### Is high blood pressure associated with diabetes status?
+
+```{r highbp-test}
+highbp_test <- test_categorical_by_diabetes_status(df, "HighBP")
+plot_highbp_proportion(df, save = FALSE)
+```
+
+The chi-squared test addresses a different kind of question than the ANOVA above: not "do means differ," but "are these two categorical variables independent of each other." A significant result here means high blood pressure and diabetes status are not statistically independent in this sample.
+
+### Smoking and physical activity
+
+```{r other-tests}
+smoker_test <- test_categorical_by_diabetes_status(df, "Smoker")
+phys_test <- test_categorical_by_diabetes_status(df, "PhysActivity")
+```
+
+## Predictive Modeling
+
+A multinomial logistic regression is fit to predict diabetes status from a set of established risk factors. Logistic regression is chosen deliberately over a black-box classifier here: in a health context, being able to report a directly interpretable odds ratio for each risk factor (e.g. "smokers have X times higher odds of diabetes, holding other factors constant") matters as much as raw predictive accuracy.
+
+```{r model-fit}
+split <- train_test_split(df)
+model <- fit_multinomial_model(split$train)
+```
+
+### Odds Ratios
+
+```{r odds-ratios}
+odds_ratios <- get_odds_ratios(model)
+knitr::kable(odds_ratios, digits = 3)
+plot_odds_ratios(odds_ratios, outcome_level = "Diabetes", save = FALSE)
+```
+
+### Model Evaluation
+
+```{r evaluation}
+cm <- evaluate_model(model, split$test)
+```
+
+## Discussion
+
+The hypothesis tests and the regression model tell a consistent story: BMI, high blood pressure, and physical inactivity all show clear, statistically detectable associations with diabetes status in this sample, matching what's well established in the clinical literature. The value of running both a formal hypothesis-testing layer *and* a predictive model in the same analysis is that they answer different questions — the tests establish whether an association is likely real at all, while the regression quantifies its size and direction while controlling for other factors simultaneously.
+
+## Limitations
+
+BRFSS is a self-reported survey, which introduces well-known biases (e.g. underreporting of risk behaviors, recall bias for height/weight). The model presented here is a teaching/portfolio example of the analytical workflow rather than a clinical decision tool, and any real-world public health use would need to account for survey weighting, which is not applied in this analysis.

@@ -1,0 +1,18 @@
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+
+# Data
+data/raw/*.csv
+
+# Outputs
+outputs/figures/*.png
+
+# Rendered reports
+reports/*.html
+reports/*.nb.html
+
+# OS
+.DS_Store

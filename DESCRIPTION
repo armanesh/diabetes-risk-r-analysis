@@ -1,0 +1,20 @@
+Package: diabetes-risk-r-analysis
+Title: Statistical Analysis and Predictive Modeling of Diabetes Risk Factors
+Version: 0.1.0
+Description:
+    Hypothesis testing and multinomial logistic regression analysis of
+    the CDC BRFSS Diabetes Health Indicators dataset, examining the
+    association between lifestyle/clinical risk factors and diabetes status.
+
+Depends:
+    R (>= 4.0)
+
+Imports:
+    dplyr,
+    readr,
+    ggplot2,
+    nnet,
+    caret,
+    knitr,
+    rmarkdown,
+    testthat
